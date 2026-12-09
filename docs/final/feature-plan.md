@@ -65,3 +65,15 @@ Edit group                             Stats
 │ [ Save budget ]             │        │ Over budget by $60.00          │
 └─────────────────────────────┘        └────────────────────────────────┘
 ```
+
+## Test results
+
+| Requirement | How it was tested | Result |
+| --- | --- | --- |
+| F3.1 — Save a positive monthly budget | Sent a real tRPC HTTP mutation for $575.00 on the seeded group, checked the returned value, then read it through `groups.getDetails` before restoring $500.00. Jest also covered valid integer bounds. | **Passed** for persistence and the settings read. Browser save confirmation and reopening the settings form are **unverified**. |
+| F3.2 — Reject zero and negative amounts on the server | Sent zero, a negative integer, a fractional value, and an out-of-range value to the real mutation. Checked for `BAD_REQUEST` and re-read the unchanged $500.00 budget after each request. Separately checked that PostgreSQL rejects a direct zero write. | **Passed**. |
+| F3.3 — Compare current-month spending with the budget | Jest covered inclusive dates, prior and future expenses, reimbursements, a posted recurring expense, a converted amount, and a negative amount. Real Stats HTTP requests returned $560.00 against $500.00 for both the default range and a range in January 2000, where the regular spending total was zero. | **Passed** for calculation and range-independent API data. Browser date-filter interaction is **unverified**. |
+| F3.4 — Highlight overspending | Jest rendered the budget card below the cap, at the cap, one cent above the cap, and $60.00 above it. Checked the visible status text and presence of a destructive alert. | **Passed** in the component test. Full browser rendering is **unverified**. |
+| Nonfunctional — No additional requests or database queries | The HTTP smoke test counted one request per overview load. An instrumented tRPC caller recorded five Prisma operations on the same group with and without a configured budget. | **Passed** for one overview request and zero budget-specific Prisma operations. |
+
+`npm test` passed all 536 tests across 46 suites in the two configured time zones. `npm run check-types` exited successfully. The local migration applied successfully. Running `npm run seed:demo` twice left `final-demo` with three participants, five expenses, and a $500.00 budget.

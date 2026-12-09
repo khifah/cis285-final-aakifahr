@@ -23,13 +23,30 @@ export function filterExpensesByDateRange<T extends { expenseDate: Date }>(
 }
 
 export function getTotalGroupSpending(
-  expenses: NonNullable<Awaited<ReturnType<typeof getGroupExpenses>>>,
+  expenses: { amount: number; isReimbursement: boolean }[],
 ): number {
   return expenses.reduce(
     (total, expense) =>
       expense.isReimbursement ? total : total + expense.amount,
     0,
   )
+}
+
+export function getMonthlyBudgetOverview(
+  limitMinorUnits: number | null,
+  expenses: { expenseDate: Date; amount: number; isReimbursement: boolean }[],
+  today: string,
+) {
+  if (limitMinorUnits === null) return null
+
+  const month = today.slice(0, 7)
+  return {
+    month,
+    limitMinorUnits,
+    spentMinorUnits: getTotalGroupSpending(
+      filterExpensesByDateRange(expenses, `${month}-01`, today),
+    ),
+  }
 }
 
 export function getTotalActiveUserPaidFor(

@@ -403,6 +403,17 @@ export async function getGroup(groupId: string) {
   })
 }
 
+export async function setMonthlyBudget(
+  groupId: string,
+  monthlyBudgetMinorUnits: number,
+) {
+  return prisma.group.update({
+    where: { id: groupId },
+    data: { monthlyBudgetMinorUnits },
+    select: { monthlyBudgetMinorUnits: true },
+  })
+}
+
 export async function getCategories() {
   return prisma.category.findMany()
 }

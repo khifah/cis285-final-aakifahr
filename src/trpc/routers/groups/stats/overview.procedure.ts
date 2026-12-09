@@ -6,6 +6,7 @@ import {
 import { getMonthlyCategorySpending } from '@/lib/monthly-spending'
 import {
   filterExpensesByDateRange,
+  getMonthlyBudgetOverview,
   getRecurringSpending,
   getSpendingByCategory,
   getSpendingByParticipant,
@@ -33,9 +34,10 @@ export const getStatsOverviewProcedure = baseProcedure
       participantId: z.string().optional(),
       from: z.string().optional(),
       to: z.string().optional(),
+      today: z.iso.date().optional(),
     }),
   )
-  .query(async ({ input: { groupId, participantId, from, to } }) => {
+  .query(async ({ input: { groupId, participantId, from, to, today } }) => {
     // getGroupExpenses and getActiveRecurringExpenses both materialize due
     // recurring frames; run them sequentially so the two passes don't race
     // each other (the second is a no-op once the first has materialized).
@@ -49,6 +51,11 @@ export const getStatsOverviewProcedure = baseProcedure
     const participants = group?.participants ?? []
 
     return {
+      monthlyBudget: getMonthlyBudgetOverview(
+        group?.monthlyBudgetMinorUnits ?? null,
+        allExpenses,
+        today ?? new Date().toISOString().slice(0, 10),
+      ),
       totalGroupSpendings: getTotalGroupSpending(expenses),
       totalParticipantSpendings:
         participantId !== undefined

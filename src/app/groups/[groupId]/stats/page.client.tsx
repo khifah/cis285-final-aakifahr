@@ -2,11 +2,13 @@
 
 import { useCurrentGroup } from '@/app/groups/[groupId]/current-group-context'
 import { CategoryBreakdown } from '@/app/groups/[groupId]/stats/category-breakdown'
+import { MonthlyBudgetCard } from '@/app/groups/[groupId]/stats/monthly-budget-card'
 import { MonthlySpending } from '@/app/groups/[groupId]/stats/monthly-spending'
 import { ParticipantSpendingStats } from '@/app/groups/[groupId]/stats/participant-spending'
 import { RecurringSpendingStats } from '@/app/groups/[groupId]/stats/recurring-spending'
 import { SpendingOverTime } from '@/app/groups/[groupId]/stats/spending-over-time'
 import {
+  getRangeForPeriod,
   resolveStatsRange,
   StatsPeriod,
   StatsRange,
@@ -43,12 +45,20 @@ export function TotalsPageClient() {
     participantId,
     from: range.from,
     to: range.to,
+    today: getRangeForPeriod('thisMonth').to,
   })
 
   const currency = group ? getCurrencyFromGroup(group) : undefined
 
   return (
     <>
+      {data && currency && (
+        <MonthlyBudgetCard
+          budget={data.monthlyBudget}
+          currency={currency}
+          groupId={groupId}
+        />
+      )}
       <StatsRangeSelector
         period={period}
         customRange={customRange}
