@@ -1,0 +1,53 @@
+@startuml
+title F3 · Save a monthly budget (proposed)
+
+actor User
+boundary "Monthly budget form\nsrc/app/groups/[groupId]/edit/edit-group.tsx" as Form
+participant "tRPC React client\nsrc/trpc/client.tsx" as Client
+participant "tRPC route\nsrc/app/api/trpc/[trpc]/route.ts" as Route
+control "setMonthlyBudgetProcedure\nsrc/trpc/routers/groups/setMonthlyBudget.procedure.ts" as Procedure
+participant "setMonthlyBudgetSchema\nsrc/lib/schemas.ts" as Schema
+participant "setMonthlyBudget\nsrc/lib/api.ts" as API
+participant "Prisma client\nsrc/lib/prisma.ts" as Prisma
+database PostgreSQL as DB
+
+User -> Form : Enter a budget and select Save budget
+Form -> Form : Check currency precision and convert with amountAsMinorUnits
+note right of Form
+  The form shows an input error for invalid entries.
+  The server validation branch also covers direct API calls.
+end note
+Form -> Client : groups.setMonthlyBudget.mutateAsync({ groupId, monthlyBudgetMinorUnits })
+Client -> Route : POST via httpBatchLink
+Route -> Procedure : Dispatch groups.setMonthlyBudget via appRouter
+Procedure -> Schema : Validate groupId and positive 32-bit integer amount
+
+alt Invalid input, including zero or negative amounts
+  Schema --> Procedure : Reject input
+  Procedure --> Route : BAD_REQUEST
+  Route --> Client : Validation error
+  Client --> Form : Show error beside budget field when submitted from the form
+else Valid input
+  Schema --> Procedure : Parsed budget input
+  Procedure -> API : setMonthlyBudget(groupId, monthlyBudgetMinorUnits)
+  API -> Prisma : prisma.group.update (budget column only)
+  Prisma -> DB : Update Group by id
+  alt Group exists
+    DB --> Prisma : Saved amount
+    Prisma --> API : Updated budget field
+    API --> Procedure : Saved monthlyBudgetMinorUnits
+    Procedure --> Route : Return saved amount
+    Route --> Client : Success response
+    Client --> Form : Confirm save
+    Form -> Client : Invalidate groups.getDetails and groups.stats.overview for group
+  else Group is missing
+    DB --> Prisma : No matching group
+    Prisma --> API : Record not found
+    API --> Procedure : Missing group error
+    Procedure --> Route : NOT_FOUND
+    Route --> Client : Error response
+    Client --> Form : Show save error
+  end
+end
+
+@enduml

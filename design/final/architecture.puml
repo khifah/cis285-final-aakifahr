@@ -1,0 +1,92 @@
+@startuml
+title Spliit component architecture
+left to right direction
+skinparam componentStyle rectangle
+
+actor User
+
+package "Browser" {
+  component "Browser navigation" as Browser
+  component "Next.js client components\nsrc/app/**" as Client
+  component "Reusable UI components\nsrc/components/" as UI
+  component "tRPC React client\nsrc/trpc/client.tsx" as TRPCClient
+}
+
+package "Next.js server" {
+  component "App Router pages and layouts\nsrc/app/" as Pages
+  component "tRPC HTTP route\nsrc/app/api/trpc/[trpc]/route.ts" as Route
+
+  package "src/trpc/routers/" {
+    component "appRouter\n_app.ts" as AppRouter
+    component "groupsRouter\ngroups/index.ts" as Groups
+    component "groupExpensesRouter\ngroups/expenses/index.ts" as Expenses
+    component "Group subrouters\nbalances, stats, activities" as GroupFeatures
+    component "categoriesRouter\ncategories/index.ts" as Categories
+  }
+
+  component "Data access and mutations\nsrc/lib/api.ts" as API
+  component "Balance calculations\nsrc/lib/balances.ts" as Balances
+  component "Recurrence calculations\nsrc/lib/recurrence.ts" as Recurrence
+  component "Prisma client + PrismaPg\nsrc/lib/prisma.ts" as Prisma
+}
+
+package "Shared logic in src/lib/" {
+  component "Zod schemas\nschemas.ts" as Schemas
+  component "Split calculations\nshares.ts" as Shares
+}
+
+database "PostgreSQL" as DB
+
+User --> Browser : opens pages
+User --> Client : submits expense form
+Browser --> Pages : requests App Router page
+Pages --> Client : render client components and pass props
+Client --> UI : renders selectors, inputs and buttons
+Client --> Schemas : validates form via expenseFormSchema
+Client --> Shares : calls distributeAmount for split preview
+Client --> TRPCClient : calls query and mutation hooks
+TRPCClient --> Route : sends HTTP requests to /api/trpc
+Route --> AppRouter : dispatches via fetchRequestHandler
+AppRouter --> Groups : routes groups.*
+AppRouter --> Categories : routes categories.*
+Groups --> Expenses : routes groups.expenses.*
+Groups --> GroupFeatures : routes balances, stats and activities
+Groups --> API : calls group operations such as getGroup
+Expenses --> Schemas : validates mutation input
+Expenses --> API : calls expense operations such as createExpense
+Categories --> API : calls getCategories
+GroupFeatures --> API : fetches expenses and activity
+GroupFeatures --> Balances : balances.list calls getBalances
+API --> Recurrence : calls nextRecurringDate for recurring expenses
+API --> Prisma : calls Prisma model operations
+Prisma --> DB : executes SQL through PrismaPg
+
+note bottom of Expenses
+  Saving a new expense
+
+  1. src/app/groups/[groupId]/expenses/create/page.tsx
+     ExpensePage renders CreateExpenseForm.
+  2. src/app/groups/[groupId]/expenses/expense-form.tsx
+     ExpenseForm runs form.handleSubmit(submit).
+     submit converts amounts to minor units and calls onSubmit.
+  3. src/app/groups/[groupId]/expenses/create-expense-form.tsx
+     CreateExpenseForm's onSubmit calls createExpenseMutateAsync,
+     from trpc.groups.expenses.create.useMutation().
+  4. src/trpc/client.tsx sends the POST via httpBatchLink.
+     src/app/api/trpc/[trpc]/route.ts dispatches it through
+     handler, handleRequest and fetchRequestHandler to appRouter.
+  5. src/trpc/routers/groups/expenses/create.procedure.ts
+     createGroupExpenseProcedure validates input with
+     expenseFormSchema from src/lib/schemas.ts and calls createExpense.
+  6. src/lib/api.ts
+     createExpense calls getGroup and checks the payer and split
+     participants. logActivity writes CREATE_EXPENSE through
+     prisma.activity.create before prisma.expense.create writes the
+     expense, paid-for rows, document records and any recurrence link.
+     src/lib/prisma.ts supplies the client connected to PostgreSQL.
+  7. The procedure returns { expenseId }. CreateExpenseForm calls
+     utils.groups.expenses.invalidate() and utils.groups.stats.invalidate()
+     without input filters, then calls router.push for the group page.
+end note
+
+@enduml
