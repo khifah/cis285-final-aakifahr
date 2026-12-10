@@ -357,6 +357,19 @@
       "markAsPaid": "Mark as paid"
     }
   },
+  "MonthlyBudget": {
+    "title": "Monthly budget",
+    "titleWithMonth": "Monthly budget · {month}",
+    "amount": "Budget amount ({currency})",
+    "save": "Save budget",
+    "saved": "Monthly budget saved.",
+    "invalid": "Enter a positive budget amount within the supported range and precision for this currency.",
+    "saveError": "Could not save the monthly budget.",
+    "setBudget": "Set a monthly budget",
+    "comparison": "{spent} spent of {budget}",
+    "remaining": "{amount} remaining",
+    "overBudget": "Over budget by {amount}"
+  },
   "Stats": {
     "title": "Stats",
     "range": {

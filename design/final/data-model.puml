@@ -1,0 +1,134 @@
+@startuml
+title Spliit data model
+hide methods
+skinparam classAttributeIconSize 0
+
+class Group {
+  id : String {PK}
+  name : String
+  information : String?
+  currency : String
+  currencyCode : String?
+  createdAt : DateTime
+  deleteAt : DateTime?
+}
+
+class Participant {
+  id : String {PK}
+  name : String
+  groupId : String {FK}
+}
+
+class Category {
+  id : Int {PK}
+  grouping : String
+  name : String
+}
+
+class Expense {
+  id : String {PK}
+  expenseDate : DateTime
+  title : String
+  categoryId : Int = 0 {FK}
+  amount : Int
+  originalAmount : Int?
+  originalCurrency : String?
+  conversionRate : Decimal?
+  paidById : String {FK}
+  groupId : String {FK}
+  isReimbursement : Boolean
+  splitMode : SplitMode
+  createdAt : DateTime
+  notes : String?
+  recurrenceRule : RecurrenceRule?
+  recurringExpenseLinkId : String?
+}
+
+class ExpenseDocument {
+  id : String {PK}
+  url : String
+  width : Int
+  height : Int
+  expenseId : String? {FK}
+}
+
+class RecurringExpenseLink {
+  id : String {PK}
+  groupId : String
+  currentFrameExpenseId : String {FK, unique}
+  nextExpenseCreatedAt : DateTime?
+  nextExpenseDate : DateTime
+  anchorDay : Int?
+}
+
+class ExpensePaidFor {
+  expenseId : String {PK, FK}
+  participantId : String {PK, FK}
+  shares : Int
+}
+
+class Activity {
+  id : String {PK}
+  groupId : String {FK}
+  time : DateTime
+  activityType : ActivityType
+  participantId : String?
+  expenseId : String?
+  data : String?
+}
+
+enum SplitMode {
+  EVENLY
+  BY_SHARES
+  BY_PERCENTAGE
+  BY_AMOUNT
+}
+
+enum RecurrenceRule {
+  NONE
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+enum ActivityType {
+  UPDATE_GROUP
+  CREATE_EXPENSE
+  UPDATE_EXPENSE
+  DELETE_EXPENSE
+  SCHEDULE_GROUP_DELETION
+  RESTORE_GROUP
+}
+
+Group "1" -- "0..*" Participant : participants / group
+Group "1" -- "0..*" Expense : expenses / group
+Group "1" -- "0..*" Activity : activities / group
+Category "0..1" -- "0..*" Expense : Expense / category
+note on link
+  Expense.category is optional in the Prisma relation declaration.
+  PostgreSQL requires Expense.categoryId to reference Category.id.
+  The column is NOT NULL and defaults to 0.
+end note
+Participant "1" -- "0..*" Expense : expensesPaidBy / paidBy
+Expense "1" -- "0..*" ExpensePaidFor : paidFor / expense
+Participant "1" -- "0..*" ExpensePaidFor : expensesPaidFor / participant
+Expense "0..1" -- "0..*" ExpenseDocument : documents / Expense
+Expense "1" -- "0..1" RecurringExpenseLink : recurringExpenseLink / currentFrameExpense
+
+Expense ..> SplitMode : splitMode
+Expense ..> RecurrenceRule : recurrenceRule
+Activity ..> ActivityType : activityType
+
+note right of RecurringExpenseLink
+  currentFrameExpenseId is the FK for the one-to-one relation.
+  RecurringExpenseLink.groupId and Expense.recurringExpenseLinkId
+  are scalar fields without Prisma relation declarations.
+end note
+
+note right of Activity
+  participantId and expenseId are optional scalar fields
+  without Prisma relation declarations.
+end note
+
+@enduml

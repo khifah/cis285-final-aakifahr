@@ -1,3 +1,4 @@
+import type { getGroupExpenses } from './api'
 import { getBalances } from './balances'
 import {
   calculateShare,
@@ -13,7 +14,7 @@ import {
   getTotalGroupSpending,
 } from './totals'
 
-type Expense = Parameters<typeof getTotalGroupSpending>[0][number]
+type Expense = Awaited<ReturnType<typeof getGroupExpenses>>[number]
 type SplitMode = Expense['splitMode']
 
 const SPLIT_MODES: SplitMode[] = [
