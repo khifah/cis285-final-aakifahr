@@ -1,5 +1,20 @@
 # CIS 285 Final Project Starter (Spliit)
 
+**Aakifah Fatima Rasheed — Monthly Budget**
+F3 - Monthly budget
+Set one monthly budget amount for a group. The Stats page shows this month's spending against the budget, highlighted when it is over.
+
+1. Create a Codespace on `main`
+2. Open port 3000  
+3. Go to `/groups/final-demo`. 
+4. Open **Stats** to see this month’s spending against the budget. 
+5. In **Edit group**, change the monthly budget
+6. Return to **Stats** to see the updated comparison.
+
+[Feature plan](docs/final/feature-plan.md) · [Pull request](https://github.com/khifah/cis285-final-aakifahr/pull/1)
+
+Based on the original [Spliit](https://github.com/spliit-app/spliit) project, licensed under MIT.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 This repository is the **starter template** for the CIS 285 Software Engineering Tools final project at the University of Michigan–Dearborn. It contains [Spliit](https://github.com/spliit-app/spliit) (MIT License, by Sebastien Castiel and contributors), copied from upstream commit [`f293974`](https://github.com/spliit-app/spliit/commit/f293974bb3f0da063c1ced76a4abeb48eddee1e3) (Nov 12, 2026), plus a dev container set up for GitHub Codespaces.
 
 ## Students: getting started
